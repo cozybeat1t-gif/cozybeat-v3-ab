@@ -1,4 +1,10 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/img/:path*",
+      "destination": "https://cozybeat-v3-mobile.vercel.app/img/:path*"
+    }
+  ]
 }
