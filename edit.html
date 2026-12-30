@@ -207,6 +207,7 @@
       hasPasswordEnv: true,
       hasBlobEnv: true,
       authenticated: false,
+      savedKey: localStorage.getItem("t1_v3_edit_key") || "",
       variant: params.get("v") === "b" ? "b" : "a",
       mode: "visual", // "visual" | "html"
       actor: localStorage.getItem("t1_v3_actor") || "김소영",
@@ -244,13 +245,23 @@
       } catch { return ""; }
     }
 
+    function authHeaders(extra) {
+      const h = Object.assign({}, extra || {});
+      if (state.savedKey) h["x-edit-key"] = state.savedKey;
+      return h;
+    }
+
     async function checkStatus() {
-      const r = await fetch("/api/editor", { cache: "no-store" });
+      const r = await fetch("/api/editor", { cache: "no-store", headers: authHeaders() });
       const j = await r.json();
       state.loaded = true;
       state.hasPasswordEnv = Boolean(j.hasPasswordEnv);
       state.hasBlobEnv = Boolean(j.hasBlobEnv);
       state.authenticated = Boolean(j.authenticated);
+      if (!state.authenticated && state.savedKey) {
+        state.savedKey = "";
+        localStorage.removeItem("t1_v3_edit_key");
+      }
       state.meta = j.meta || { a: {}, b: {} };
       render();
       if (state.authenticated) {
@@ -265,7 +276,7 @@
       selectedImgEl = null;
       selectedLinkEl = null;
       render();
-      const r = await fetch(`/api/editor?v=${v}`, { cache: "no-store" });
+      const r = await fetch(`/api/editor?v=${v}`, { cache: "no-store", headers: authHeaders() });
       const j = await r.json();
       if (j.ok) {
         state.rawHtml = j.html || "";
@@ -300,7 +311,7 @@
       try {
         const r = await fetch("/api/editor", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             action: "save_html",
             variant: state.variant,
@@ -331,7 +342,7 @@
       if (!confirm(`${label}을(를) 초기 배포 원본 상태로 되돌릴까요?`)) return;
       const r = await fetch("/api/editor", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ action: "reset", variant: state.variant })
       });
       const j = await r.json();
@@ -539,6 +550,8 @@
           });
           const j = await r.json();
           if (j.ok) {
+            state.savedKey = pw;
+            localStorage.setItem("t1_v3_edit_key", pw);
             await checkStatus();
           } else {
             errEl.textContent = j.error || "비밀번호가 맞지 않습니다.";
@@ -671,7 +684,7 @@
         showToast("⏳ 이미지 업로드 중...");
         const r = await fetch("/api/editor", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             action: "upload_image",
             filename: f.name,
