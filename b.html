@@ -5,6 +5,7 @@
 window.AB_CONFIG = {
   GA4_ID: "G-M5NJC0P4W8",
   GTM_ID: "GTM-MKG49CLL",
+  HUB_EVENTS_ENDPOINT: "https://cozybeat-team1-hub.vercel.app/api/events",
   VARIANT: "B_trust_chair",
   VARIANT_LABEL: "4주차 B안 (80년 코지마 신뢰 강조)"
 };
@@ -924,16 +925,16 @@ addEventListener('resize',fit);fit();
 
 
 
-<!-- ===== 코지비트 1팀 노션 누적 KPI 맞춤 A/B 퍼널 계측 (10초 이탈률 55% · 스크롤 도달률 40% · 구매 CTA 클릭률 18%) ===== -->
+<!-- ===== 코지비트 1팀 노션 누적 KPI 맞춤 A/B 퍼널 계측 + 1팀 통합 대시보드 실시간 미러링 ===== -->
 <script>
 (function () {
-  var cfg = window.AB_CONFIG || { VARIANT: "unknown", VARIANT_LABEL: "unknown" };
+  var cfg = window.AB_CONFIG || { VARIANT: "unknown", VARIANT_LABEL: "unknown", HUB_EVENTS_ENDPOINT: "https://cozybeat-team1-hub.vercel.app/api/events" };
   var params = new URLSearchParams(location.search);
   var isDebug = params.get("debug") === "1";
   var utm = {
     utm_source: params.get("utm_source") || "(direct)",
     utm_medium: params.get("utm_medium") || "(none)",
-    utm_campaign: params.get("utm_campaign") || "week4_ab_trust_vs_strength",
+    utm_campaign: params.get("utm_campaign") || "w4_ab_round1",
     utm_content: params.get("utm_content") || cfg.VARIANT
   };
   var startedAt = Date.now();
@@ -942,17 +943,57 @@ addEventListener('resize',fit);fit();
   var uniqueCtaFired = false;
   var sectionLabels = {"s01":"01_배송배너","s02":"02_첫화면_히어로","s03":"03_리얼리뷰","ctaReview":"CTA1_리뷰직후","s04":"04_한눈에보기","s05":"05_연결환기","s06":"06_EMS원리비교","s07":"07_실제느낌후기","s08":"08_코지비트와의하루","s09":"09_추천대상캐러셀","ctaRec":"CTA2_추천대상직후","s10":"10_1분퀵사용가이드","s11":"11_색상라인업","s12":"12_POINT01_06","s13":"13_부위별붙이는법","ctaPoint":"CTA3_장점직후","s14":"14_겔패드비용비교","s15":"15_하이드로겔소재","s16":"16_KTR피부자극시험","s17":"17_기본형vs미니비교","s18":"18_구성품컬러","s20":"20_제품사양","s21":"21_기본구성품실사","s22":"22_충전주의안내","s23":"23_충전안내하단","s24":"24_자주묻는질문QnA","s25":"25_보관과휴대","s26":"26_제품사이즈","s27":"27_안전인증_AS안내","s28":"28_공지_반품안내","s29":"29_상세주의사항_교환반품"};
 
+  function randId(prefix) {
+    return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  }
+  var visitorId = "";
+  var sessionId = "";
+  try {
+    visitorId = localStorage.getItem("cb_t1_vid") || "";
+    if (!visitorId) { visitorId = randId("v"); localStorage.setItem("cb_t1_vid", visitorId); }
+  } catch (e) { visitorId = randId("v"); }
+  try {
+    sessionId = sessionStorage.getItem("cb_t1_sid_" + cfg.VARIANT) || "";
+    if (!sessionId) { sessionId = randId("s"); sessionStorage.setItem("cb_t1_sid_" + cfg.VARIANT, sessionId); }
+  } catch (e) { sessionId = randId("s"); }
+
+  var hubQueue = [];
+  var hubTimer = null;
+  function flushHubQueue(useBeacon) {
+    if (hubTimer) { clearTimeout(hubTimer); hubTimer = null; }
+    if (!hubQueue.length || !cfg.HUB_EVENTS_ENDPOINT) return;
+    var batch = hubQueue.splice(0, hubQueue.length);
+    var bodyStr = JSON.stringify({ batch: batch });
+    if (useBeacon && navigator.sendBeacon) {
+      try {
+        var ok = navigator.sendBeacon(cfg.HUB_EVENTS_ENDPOINT, new Blob([bodyStr], { type: "text/plain;charset=UTF-8" }));
+        if (ok) return;
+      } catch (e) {}
+    }
+    try {
+      fetch(cfg.HUB_EVENTS_ENDPOINT, {
+        method: "POST",
+        mode: "cors",
+        keepalive: true,
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: bodyStr
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
   var debugLogEl = null;
   if (isDebug) {
     var box = document.createElement("div");
     box.id = "ab-ga4-debug";
-    box.style.cssText = "position:fixed;top:10px;right:10px;z-index:99999;width:276px;background:rgba(15,23,42,0.93);color:#f8fafc;border-radius:12px;padding:10px 12px;font:11.5px/1.45 ui-monospace,Consolas,monospace;box-shadow:0 8px 24px rgba(0,0,0,0.28);pointer-events:auto;";
-    box.innerHTML = "<div style='font-weight:700;color:#86efac;margin-bottom:5px;display:flex;justify-content:space-between;'><span>🟢 GA4·GTM LIVE (" + cfg.VARIANT + ")</span><span style='cursor:pointer;color:#94a3b8;' onclick='this.parentNode.parentNode.remove()'>✕</span></div><div style='color:#cbd5e1;font-size:10.5px;margin-bottom:5px;'>GA4: " + cfg.GA4_ID + " · GTM: " + cfg.GTM_ID + "</div><div id='ab-ga4-debug-list' style='max-height:140px;overflow-y:auto;border-top:1px solid rgba(255,255,255,0.12);padding-top:4px;'></div>";
+    box.style.cssText = "position:fixed;top:10px;right:10px;z-index:99999;width:284px;background:rgba(15,23,42,0.93);color:#f8fafc;border-radius:12px;padding:10px 12px;font:11.5px/1.45 ui-monospace,Consolas,monospace;box-shadow:0 8px 24px rgba(0,0,0,0.28);pointer-events:auto;";
+    box.innerHTML = "<div style='font-weight:700;color:#86efac;margin-bottom:5px;display:flex;justify-content:space-between;'><span>🟢 GA4·대시보드 LIVE (" + cfg.VARIANT + ")</span><span style='cursor:pointer;color:#94a3b8;' onclick='this.parentNode.parentNode.remove()'>✕</span></div><div style='color:#cbd5e1;font-size:10.5px;margin-bottom:5px;'>GA4: " + cfg.GA4_ID + " · 1팀 허브 실시간 연동</div><div id='ab-ga4-debug-list' style='max-height:140px;overflow-y:auto;border-top:1px solid rgba(255,255,255,0.12);padding-top:4px;'></div>";
     document.body.appendChild(box);
     debugLogEl = document.getElementById("ab-ga4-debug-list");
   }
 
-  function track(eventName, extra) {
+  var seq = 0;
+  function track(eventName, extra, immediate) {
+    seq += 1;
     var payload = Object.assign({
       ab_variant: cfg.VARIANT,
       ab_variant_label: cfg.VARIANT_LABEL,
@@ -969,6 +1010,21 @@ addEventListener('resize',fit);fit();
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(Object.assign({ event: eventName }, payload));
 
+    hubQueue.push(Object.assign({
+      eid: sessionId + "_" + seq + "_" + eventName,
+      ts: new Date().toISOString(),
+      event: eventName,
+      session_id: sessionId,
+      visitor_id: visitorId,
+      is_debug: isDebug
+    }, payload));
+
+    if (immediate) {
+      flushHubQueue(eventName === "bounce_under_10s" || eventName === "page_exit_stay" || eventName === "cta_click");
+    } else if (!hubTimer) {
+      hubTimer = setTimeout(function () { flushHubQueue(false); }, 1200);
+    }
+
     if (debugLogEl) {
       var row = document.createElement("div");
       row.style.cssText = "padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.07);";
@@ -979,13 +1035,13 @@ addEventListener('resize',fit);fit();
   }
 
   // 1. A/B 진입 (분모)
-  track("ab_page_view", { page_title: document.title });
+  track("ab_page_view", { page_title: document.title }, true);
 
   // 2. [KPI 1] 접속 후 10초 이탈률 (4주차 목표: 55% 이하 -> 최종 35%)
   setTimeout(function () {
     if (document.visibilityState !== "hidden") {
       engaged10sFired = true;
-      track("engaged_10s", { engaged: true });
+      track("engaged_10s", { engaged: true }, true);
     }
   }, 10000);
 
@@ -1000,13 +1056,13 @@ addEventListener('resize',fit);fit();
     [25, 30, 40, 50, 70, 80, 90, 100].forEach(function (milestone) {
       if (pct >= milestone && !firedDepths[milestone]) {
         firedDepths[milestone] = true;
-        track("scroll_depth", { percent_scrolled: milestone });
+        track("scroll_depth", { percent_scrolled: milestone }, milestone === 40);
       }
     });
   }
   window.addEventListener("scroll", checkScroll, { passive: true });
 
-  // 4. 섹션별 도달률 (강점 A안 vs 신뢰 B안 초반 블록 순서 효과 비교)
+  // 4. 섹션별 도달률
   if ("IntersectionObserver" in window) {
     var seenSections = {};
     var io = new IntersectionObserver(function (entries) {
@@ -1018,7 +1074,7 @@ addEventListener('resize',fit);fit();
         track("section_view", {
           section_id: id,
           section_name: sectionLabels[id] || id
-        });
+        }, false);
       });
     }, { threshold: 0.25 });
 
@@ -1041,16 +1097,16 @@ addEventListener('resize',fit);fit();
         target_product: productType,
         destination_url: href
       };
-      track("cta_click", common);
+      track("cta_click", common, true);
       if (!uniqueCtaFired) {
         uniqueCtaFired = true;
-        track("cta_click_unique", common);
+        track("cta_click_unique", common, true);
       }
       return;
     }
     var yt = e.target.closest && e.target.closest("a.yt, #s10 iframe");
     if (yt) {
-      track("video_click", { section_id: "s10", video_id: "yrNU07Q7tB0" });
+      track("video_click", { section_id: "s10", video_id: "yrNU07Q7tB0" }, true);
     }
   }, true);
 
@@ -1065,7 +1121,7 @@ addEventListener('resize',fit);fit();
         transport_type: "beacon",
         stay_seconds: staySec,
         max_scroll_pct: maxScrollPct
-      });
+      }, false);
     }
     track("page_exit_stay", {
       transport_type: "beacon",
@@ -1073,7 +1129,7 @@ addEventListener('resize',fit);fit();
       engaged_10s: engaged10sFired,
       clicked_cta: uniqueCtaFired,
       max_scroll_pct: maxScrollPct
-    });
+    }, true);
   }
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "hidden") sendExit();
