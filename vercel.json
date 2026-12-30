@@ -1,7 +1,24 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "base_*.html"
+    }
+  },
   "rewrites": [
+    {
+      "source": "/a",
+      "destination": "/api/page?v=a"
+    },
+    {
+      "source": "/b",
+      "destination": "/api/page?v=b"
+    },
+    {
+      "source": "/edit",
+      "destination": "/edit.html"
+    },
     {
       "source": "/img/:path*",
       "destination": "https://cozybeat-v3-mobile.vercel.app/img/:path*"

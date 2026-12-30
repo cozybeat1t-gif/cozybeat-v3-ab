@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>✏️ 코지비트 1팀 중계페이지 공동 에디터</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" />
+  <style>
+    :root {
+      --bg: #F7F7F5;
+      --card: #FFFFFF;
+      --text: #37352F;
+      --muted: #787774;
+      --border: #E6E6E3;
+      --blue: #2383E2;
+      --blue-bg: #EBF5FE;
+      --red: #D44C47;
+      --red-bg: #FDEBEC;
+      --green: #2B7A4B;
+      --green-bg: #EDF3EC;
+      --yellow-bg: #FBF3DB;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+
+    /* Login Gate */
+    .gate-wrap {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .gate-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 30px 28px;
+      width: min(360px, 92vw);
+      box-shadow: 0 8px 28px rgba(0,0,0,0.05);
+    }
+    .gate-card h1 { margin: 0 0 6px; font-size: 19px; }
+    .gate-card p { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+    .inp {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #D6D5D1;
+      border-radius: 7px;
+      background: #fff;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #EFEFED; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-primary:hover { background: #1B6EC2; color: #fff; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #fff; }
+    .btn-green:hover { background: #21613B; color: #fff; }
+    .btn-danger { color: var(--red); border-color: #F3C6C4; background: #fff; }
+
+    /* Editor Shell */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .seg {
+      display: inline-flex;
+      background: #EFEFED;
+      padding: 3px;
+      border-radius: 7px;
+      gap: 3px;
+    }
+    .seg button {
+      border: 0;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 12.8px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .seg button.active {
+      background: #fff;
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .inspector {
+      background: var(--yellow-bg);
+      border-bottom: 1px solid #EFE4C3;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.8px;
+    }
+
+    .workspace {
+      max-width: 1120px;
+      margin: 18px auto 60px;
+      padding: 0 16px;
+    }
+    .frame-shell {
+      background: #CFD4D8;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 0;
+      display: flex;
+      justify-content: center;
+      min-height: 78vh;
+    }
+    iframe#visualFrame {
+      width: 600px;
+      max-width: 100%;
+      height: 82vh;
+      border: 0;
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.14);
+    }
+
+    .code-panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .dropzone {
+      border: 2px dashed #C7D9EE;
+      background: var(--blue-bg);
+      border-radius: 9px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    textarea#codeArea {
+      width: 100%;
+      height: 60vh;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12.3px;
+      line-height: 1.5;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #FAFAFA;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #2F2F2F;
+      color: #fff;
+      padding: 10px 15px;
+      border-radius: 7px;
+      font-size: 13px;
+      display: none;
+      z-index: 100;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div id="appRoot"></div>
+  <input type="file" id="hiddenImgInput" accept="image/*" style="display:none;" />
+  <input type="file" id="hiddenHtmlInput" accept=".html,.htm,text/html" style="display:none;" />
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (function () {
+    const params = new URLSearchParams(location.search);
+    const state = {
+      loaded: false,
+      hasPasswordEnv: true,
+      hasBlobEnv: true,
+      authenticated: false,
+      variant: params.get("v") === "b" ? "b" : "a",
+      mode: "visual", // "visual" | "html"
+      actor: localStorage.getItem("t1_v3_actor") || "김소영",
+      meta: { a: {}, b: {} },
+      rawHtml: "",
+      dirty: false,
+      saving: false,
+      selectedType: "", // "" | "img" | "link" | "text"
+      selectedInfo: ""
+    };
+
+    let selectedImgEl = null;
+    let selectedLinkEl = null;
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "";
+      try {
+        return new Date(iso).toLocaleString("ko-KR", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      } catch { return ""; }
+    }
+
+    async function checkStatus() {
+      const r = await fetch("/api/editor", { cache: "no-store" });
+      const j = await r.json();
+      state.loaded = true;
+      state.hasPasswordEnv = Boolean(j.hasPasswordEnv);
+      state.hasBlobEnv = Boolean(j.hasBlobEnv);
+      state.authenticated = Boolean(j.authenticated);
+      state.meta = j.meta || { a: {}, b: {} };
+      render();
+      if (state.authenticated) {
+        await loadVariantHtml(state.variant);
+      }
+    }
+
+    async function loadVariantHtml(v) {
+      state.variant = v;
+      state.dirty = false;
+      state.selectedType = "";
+      selectedImgEl = null;
+      selectedLinkEl = null;
+      render();
+      const r = await fetch(`/api/editor?v=${v}`, { cache: "no-store" });
+      const j = await r.json();
+      if (j.ok) {
+        state.rawHtml = j.html || "";
+        state.meta[v] = { isCustom: j.isCustom, updatedAt: j.updatedAt, lastActor: j.lastActor };
+        render();
+      } else {
+        showToast("⚠️ 시안을 불러오지 못했습니다: " + (j.error || ""));
+      }
+    }
+
+    function extractCurrentHtml() {
+      if (state.mode === "visual") {
+        const frame = document.getElementById("visualFrame");
+        if (frame && frame.contentDocument && frame.contentDocument.documentElement) {
+          return "<!DOCTYPE html>\n" + frame.contentDocument.documentElement.outerHTML;
+        }
+      }
+      const ta = document.getElementById("codeArea");
+      if (ta) return ta.value;
+      return state.rawHtml;
+    }
+
+    async function saveLive() {
+      if (state.saving) return;
+      const htmlToSave = extractCurrentHtml();
+      if (!htmlToSave || htmlToSave.length < 50) {
+        showToast("저장할 내용이 비어 있습니다.");
+        return;
+      }
+      state.saving = true;
+      renderTopOnly();
+      try {
+        const r = await fetch("/api/editor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "save_html",
+            variant: state.variant,
+            actor: state.actor,
+            html: htmlToSave
+          })
+        });
+        const j = await r.json();
+        state.saving = false;
+        if (j.ok) {
+          state.dirty = false;
+          state.meta[state.variant] = { isCustom: true, updatedAt: j.updatedAt, lastActor: j.lastActor };
+          showToast(`✅ ${state.variant.toUpperCase()}안이 실제 주소(/${state.variant})에 즉시 반영되었습니다! (GA4·GTM 자동 유지)`);
+          await loadVariantHtml(state.variant);
+        } else {
+          showToast("❌ 저장 실패: " + (j.error || ""));
+          render();
+        }
+      } catch (e) {
+        state.saving = false;
+        showToast("❌ 네트워크 오류: " + e.message);
+        render();
+      }
+    }
+
+    async function resetToOriginal() {
+      const label = state.variant === "b" ? "B안 (/b)" : "A안 (/a)";
+      if (!confirm(`${label}을(를) 초기 배포 원본 상태로 되돌릴까요?`)) return;
+      const r = await fetch("/api/editor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset", variant: state.variant })
+      });
+      const j = await r.json();
+      if (j.ok) {
+        showToast(`↩ ${label}이 초기 원본으로 복구되었습니다.`);
+        await loadVariantHtml(state.variant);
+      } else {
+        showToast("❌ 복구 실패: " + (j.error || ""));
+      }
+    }
+
+    function wireVisualFrame(frame) {
+      if (!frame) return;
+      frame.onload = () => {
+        const doc = frame.contentDocument;
+        if (!doc || !doc.body) return;
+
+        let st = doc.getElementById("v3-editor-helper-style");
+        if (!st) {
+          st = doc.createElement("style");
+          st.id = "v3-editor-helper-style";
+          st.textContent = `
+            [data-v3-editable="1"]:hover { outline: 1.5px dashed #2383E2 !important; outline-offset: 2px; cursor: text; }
+            [data-v3-editable="1"]:focus { outline: 2px solid #2383E2 !important; outline-offset: 2px; background: rgba(35,131,226,0.06); }
+            img:hover { outline: 2.5px dashed #D44C47 !important; cursor: pointer; }
+            img[data-v3-selected="1"] { outline: 3px solid #D44C47 !important; }
+            a[data-v3-selected="1"] { outline: 3px solid #2B7A4B !important; }
+          `;
+          doc.head.appendChild(st);
+        }
+
+        const textSelectors = "h1,h2,h3,h4,p,span,b,em,strong,small,i,li,td,th,figcaption,a";
+        doc.querySelectorAll(textSelectors).forEach(el => {
+          if (el.children.length === 0 || el.tagName === "H1" || el.tagName === "H2" || el.tagName === "H3" || el.tagName === "P" || el.tagName === "A") {
+            if ((el.textContent || "").trim().length > 0) {
+              el.setAttribute("contenteditable", "true");
+              el.setAttribute("data-v3-editable", "1");
+            }
+          }
+        });
+
+        doc.body.addEventListener("input", () => {
+          state.dirty = true;
+          const badge = document.getElementById("dirtyBadge");
+          if (badge) badge.textContent = "● 수정 중 (저장 버튼을 눌러야 실제 주소에 반영됩니다)";
+        });
+
+        doc.body.addEventListener("click", e => {
+          const aEl = e.target.closest("a");
+          if (aEl) {
+            e.preventDefault();
+          }
+
+          doc.querySelectorAll("[data-v3-selected]").forEach(x => x.removeAttribute("data-v3-selected"));
+
+          const img = e.target.closest("img");
+          if (img) {
+            e.preventDefault();
+            e.stopPropagation();
+            selectedImgEl = img;
+            selectedLinkEl = null;
+            img.setAttribute("data-v3-selected", "1");
+            state.selectedType = "img";
+            state.selectedInfo = img.getAttribute("src") || "";
+            renderInspectorOnly();
+            return;
+          }
+
+          if (aEl) {
+            selectedLinkEl = aEl;
+            selectedImgEl = null;
+            aEl.setAttribute("data-v3-selected", "1");
+            state.selectedType = "link";
+            state.selectedInfo = aEl.getAttribute("href") || "";
+            renderInspectorOnly();
+            return;
+          }
+
+          selectedImgEl = null;
+          selectedLinkEl = null;
+          state.selectedType = "text";
+          renderInspectorOnly();
+        }, true);
+      };
+    }
+
+    function renderInspectorHtml() {
+      if (state.mode === "html") {
+        return `
+          <div>💡 <strong>HTML 업로드 모드:</strong> 피그마나 클로드에서 새로 뽑은 HTML 파일을 올려도 <strong>1팀 공용 GA4(G-M5NJC0P4W8) · GTM · 대시보드 실시간 집계 코드가 저장 시 자동으로 함께 심어집니다!</strong></div>
+          <div><a class="btn" href="https://cozybeat-team1-hub.vercel.app" target="_blank" rel="noopener" style="padding:3px 9px;font-size:12px;">⚡ 1팀 대시보드로 이동 ↗</a></div>
+        `;
+      }
+      if (state.selectedType === "img" && selectedImgEl) {
+        return `
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
+            <strong>🖼️ 이미지 선택됨:</strong>
+            <button class="btn btn-primary" id="replaceImgFileBtn" style="padding:4px 10px;font-size:12px;">📂 내 컴퓨터 사진으로 교체 업로드</button>
+            <input class="inp" id="directImgUrlInp" value="${esc(state.selectedInfo)}" placeholder="또는 이미지 URL 직접 입력" style="max-width:300px;padding:4px 8px;font-size:12px;" />
+            <button class="btn" id="applyImgUrlBtn" style="padding:4px 9px;font-size:12px;">URL 적용</button>
+          </div>
+          <span style="color:var(--muted);font-size:12px;">교체 후 우측 상단 <strong>저장 · 즉시 반영</strong>을 꼭 눌러주세요!</span>
+        `;
+      }
+      if (state.selectedType === "link" && selectedLinkEl) {
+        return `
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1;">
+            <strong>🔗 버튼/링크 선택됨:</strong>
+            <span style="font-size:12px;color:var(--muted);">문구는 버튼 위에서 바로 타이핑 · 이동 주소:</span>
+            <input class="inp" id="linkHrefInp" value="${esc(state.selectedInfo)}" style="max-width:380px;padding:4px 8px;font-size:12px;" />
+            <button class="btn btn-primary" id="applyLinkHrefBtn" style="padding:4px 9px;font-size:12px;">링크 변경</button>
+          </div>
+        `;
+      }
+      return `
+        <div>🖱️ <strong>화면 직접 수정 방법:</strong> 아래 상세페이지의 <strong>아무 글자나 클릭하면 바로 타이핑 수정</strong> · <strong>사진 클릭 시 새 이미지 교체</strong> · <strong>구매 버튼 클릭 시 스토어 링크 수정</strong>이 가능합니다!</div>
+        <div id="dirtyBadge" style="font-weight:700;color:${state.dirty ? "var(--red)" : "var(--green)"};">${state.dirty ? "● 수정 중 (저장 필요)" : "✓ 실제 주소와 동일"}</div>
+      `;
+    }
+
+    function bindInspectorEvents() {
+      const repBtn = document.getElementById("replaceImgFileBtn");
+      if (repBtn) {
+        repBtn.onclick = () => document.getElementById("hiddenImgInput").click();
+      }
+      const applyImgBtn = document.getElementById("applyImgUrlBtn");
+      if (applyImgBtn) {
+        applyImgBtn.onclick = () => {
+          const val = (document.getElementById("directImgUrlInp")?.value || "").trim();
+          if (val && selectedImgEl) {
+            selectedImgEl.src = val;
+            state.selectedInfo = val;
+            state.dirty = true;
+            showToast("🖼️ 이미지 주소가 변경되었습니다. 상단 저장 버튼을 눌러 반영하세요!");
+          }
+        };
+      }
+      const applyLinkBtn = document.getElementById("applyLinkHrefBtn");
+      if (applyLinkBtn) {
+        applyLinkBtn.onclick = () => {
+          const val = (document.getElementById("linkHrefInp")?.value || "").trim();
+          if (val && selectedLinkEl) {
+            selectedLinkEl.setAttribute("href", val);
+            state.selectedInfo = val;
+            state.dirty = true;
+            showToast("🔗 버튼 연결 주소가 변경되었습니다. 상단 저장 버튼을 눌러 반영하세요!");
+          }
+        };
+      }
+    }
+
+    function renderInspectorOnly() {
+      const bar = document.getElementById("inspectorBar");
+      if (!bar) return;
+      bar.innerHTML = renderInspectorHtml();
+      bindInspectorEvents();
+    }
+
+    function renderTopOnly() {
+      const btn = document.getElementById("saveLiveBtn");
+      if (btn) btn.textContent = state.saving ? "⏳ 반영 중..." : "💾 저장 · 실제 주소에 즉시 반영";
+    }
+
+    function render() {
+      const root = document.getElementById("appRoot");
+      if (!state.loaded) {
+        root.innerHTML = `<div class="gate-wrap"><div class="gate-card"><h1>⏳ 에디터 준비 중...</h1><p>잠시만 기다려 주세요.</p></div></div>`;
+        return;
+      }
+
+      if (!state.hasPasswordEnv) {
+        root.innerHTML = `
+          <div class="gate-wrap">
+            <div class="gate-card" style="width:min(440px,92vw);">
+              <h1>🔒 팀 비밀번호 설정 대기 중</h1>
+              <p>아직 Vercel(<code>cozybeat-v3-ab</code>) 환경변수에 <strong><code>EDIT_PASSWORD</code></strong>가 설정되지 않았어요.<br/><br/>환경변수에 <code>EDIT_PASSWORD</code>를 저장하고 재배포하면, 링크와 비밀번호를 아는 1팀원 누구나 GitHub·버셀 로그인 없이 여기서 바로 A안·B안을 수정할 수 있습니다!</p>
+              <button class="btn btn-primary" style="width:100%;" onclick="location.reload()">새로고침</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (!state.authenticated) {
+        root.innerHTML = `
+          <div class="gate-wrap">
+            <form class="gate-card" id="loginForm">
+              <h1>✏️ 코지비트 1팀 중계페이지 에디터</h1>
+              <p>팀 비밀번호를 한 번 입력하면(30일 유지) GitHub·버셀 로그인 없이 팀원 누구나 A안·B안을 바로 수정할 수 있어요.</p>
+              <input class="inp" id="pwInput" type="password" placeholder="팀 비밀번호 입력" autocomplete="current-password" autofocus required />
+              <button class="btn btn-primary" type="submit" style="width:100%;margin-top:10px;padding:10px;">에디터 열기</button>
+              <div id="loginErr" style="color:var(--red);font-size:12.5px;margin-top:8px;"></div>
+            </form>
+          </div>
+        `;
+        document.getElementById("loginForm").onsubmit = async e => {
+          e.preventDefault();
+          const pw = document.getElementById("pwInput").value;
+          const errEl = document.getElementById("loginErr");
+          errEl.textContent = "확인 중...";
+          const r = await fetch("/api/editor", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "login", password: pw })
+          });
+          const j = await r.json();
+          if (j.ok) {
+            await checkStatus();
+          } else {
+            errEl.textContent = j.error || "비밀번호가 맞지 않습니다.";
+          }
+        };
+        return;
+      }
+
+      const curMeta = state.meta[state.variant] || {};
+      const statusText = curMeta.isCustom
+        ? `최근 수정: ${curMeta.lastActor || "1팀"} (${fmtTime(curMeta.updatedAt)})`
+        : "현재 상태: 초기 배포 원본";
+
+      root.innerHTML = `
+        <header class="topbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:14.5px;">✏️ 코지비트 중계페이지 공동 에디터</strong>
+            <div class="seg">
+              <button class="${state.variant === "a" ? "active" : ""}" data-var="a">🅰️ A안 (장점 /a)</button>
+              <button class="${state.variant === "b" ? "active" : ""}" data-var="b">🅱️ B안 (신뢰 /b)</button>
+            </div>
+            <div class="seg">
+              <button class="${state.mode === "visual" ? "active" : ""}" data-mode="visual">🖱️ 화면 클릭 수정</button>
+              <button class="${state.mode === "html" ? "active" : ""}" data-mode="html">📄 HTML 파일 업로드·코드</button>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">${esc(statusText)}</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+            <label style="font-size:12px;color:var(--muted);">수정자:</label>
+            <select class="inp" id="actorSel" style="width:auto;padding:5px 8px;font-size:12.5px;font-weight:600;">
+              ${["신정민", "이정훈", "김소영", "김은혜"].map(n => `<option value="${n}" ${state.actor === n ? "selected" : ""}>${n}</option>`).join("")}
+            </select>
+            <a class="btn" href="/${state.variant}?utm_source=team_test&debug=1" target="_blank" rel="noopener">🔗 실제 /${state.variant} 확인 ↗</a>
+            ${curMeta.isCustom ? `<button class="btn btn-danger" id="resetOrigBtn">↩ 원본 복구</button>` : ""}
+            <button class="btn btn-green" id="saveLiveBtn">${state.saving ? "⏳ 반영 중..." : "💾 저장 · 실제 주소에 즉시 반영"}</button>
+          </div>
+        </header>
+
+        <div class="inspector" id="inspectorBar">
+          ${renderInspectorHtml()}
+        </div>
+
+        <main class="workspace">
+          ${!state.hasBlobEnv ? `
+            <div style="background:var(--red-bg);color:var(--red);padding:12px 16px;border-radius:8px;margin-bottom:14px;font-weight:600;">
+              ⚠️ 아직 Vercel 프로젝트(cozybeat-v3-ab)에 Blob 저장소가 연결되지 않았습니다. Storage 탭에서 기존 <code>t1-hub-blob</code> 저장소를 Connect Project 해주세요!
+            </div>
+          ` : ""}
+          ${state.mode === "visual" ? `
+            <div class="frame-shell">
+              <iframe id="visualFrame" src="/${state.variant}?_editor=1&t=${Date.now()}" title="시안 비주얼 에디터"></iframe>
+            </div>
+          ` : `
+            <div class="code-panel">
+              <div class="dropzone" id="htmlDropzone">
+                <strong style="font-size:14.5px;display:block;margin-bottom:4px;">📂 피그마·클로드에서 만든 새 HTML 파일(.html)을 여기에 끌어다 놓거나 선택하세요</strong>
+                <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">새 HTML을 통째로 올려도 <strong>GA4(G-M5NJC0P4W8) · GTM(GTM-MKG49CLL) · 1팀 대시보드 실시간 집계 코드</strong>가 자동으로 빠짐없이 심어집니다.</div>
+                <button class="btn btn-primary" id="pickHtmlFileBtn">HTML 파일 선택하기 (.html)</button>
+              </div>
+              <textarea id="codeArea" spellcheck="false">${esc(state.rawHtml)}</textarea>
+            </div>
+          `}
+        </main>
+      `;
+
+      root.querySelectorAll("[data-var]").forEach(btn => {
+        btn.onclick = () => {
+          const nextV = btn.dataset.var;
+          if (nextV === state.variant) return;
+          if (state.dirty && !confirm("저장하지 않은 수정사항이 있습니다. 다른 시안으로 이동할까요?")) return;
+          loadVariantHtml(nextV);
+        };
+      });
+
+      root.querySelectorAll("[data-mode]").forEach(btn => {
+        btn.onclick = () => {
+          const nextMode = btn.dataset.mode;
+          if (nextMode === state.mode) return;
+          state.rawHtml = extractCurrentHtml();
+          state.mode = nextMode;
+          render();
+        };
+      });
+
+      document.getElementById("actorSel").onchange = e => {
+        state.actor = e.target.value;
+        localStorage.setItem("t1_v3_actor", state.actor);
+      };
+
+      document.getElementById("saveLiveBtn").onclick = saveLive;
+      const rstBtn = document.getElementById("resetOrigBtn");
+      if (rstBtn) rstBtn.onclick = resetToOriginal;
+
+      bindInspectorEvents();
+
+      if (state.mode === "visual") {
+        wireVisualFrame(document.getElementById("visualFrame"));
+      } else {
+        const pickBtn = document.getElementById("pickHtmlFileBtn");
+        if (pickBtn) pickBtn.onclick = () => document.getElementById("hiddenHtmlInput").click();
+        const dz = document.getElementById("htmlDropzone");
+        if (dz) {
+          dz.ondragover = e => { e.preventDefault(); dz.style.background = "#DCEBFC"; };
+          dz.ondragleave = () => { dz.style.background = ""; };
+          dz.ondrop = async e => {
+            e.preventDefault();
+            dz.style.background = "";
+            const f = e.dataTransfer?.files?.[0];
+            if (f) {
+              const txt = await f.text();
+              document.getElementById("codeArea").value = txt;
+              state.rawHtml = txt;
+              state.dirty = true;
+              showToast(`📄 ${f.name} 불러오기 완료! 우측 상단 '저장 · 즉시 반영'을 누르면 실제 주소에 적용됩니다.`);
+            }
+          };
+        }
+        const ca = document.getElementById("codeArea");
+        if (ca) ca.oninput = () => { state.dirty = true; };
+      }
+    }
+
+    document.getElementById("hiddenImgInput").onchange = e => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (!f || !selectedImgEl) return;
+      const reader = new FileReader();
+      reader.onload = async () => {
+        showToast("⏳ 이미지 업로드 중...");
+        const r = await fetch("/api/editor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "upload_image",
+            filename: f.name,
+            dataUrl: reader.result
+          })
+        });
+        const j = await r.json();
+        if (j.ok && j.url) {
+          selectedImgEl.src = j.url;
+          state.selectedInfo = j.url;
+          state.dirty = true;
+          renderInspectorOnly();
+          showToast("✅ 이미지가 교체되었습니다! 우측 상단 '저장 · 즉시 반영'을 눌러주세요.");
+        } else {
+          showToast("❌ 이미지 업로드 실패: " + (j.error || ""));
+        }
+      };
+      reader.readAsDataURL(f);
+    };
+
+    document.getElementById("hiddenHtmlInput").onchange = async e => {
+      const f = e.target.files?.[0];
+      e.target.value = "";
+      if (!f) return;
+      const txt = await f.text();
+      const ca = document.getElementById("codeArea");
+      if (ca) ca.value = txt;
+      state.rawHtml = txt;
+      state.dirty = true;
+      showToast(`📄 ${f.name} 불러오기 완료! 우측 상단 '저장 · 즉시 반영'을 누르면 실제 주소에 반영됩니다.`);
+    };
+
+    checkStatus();
+  })();
+  </script>
+</body>
+</html>
